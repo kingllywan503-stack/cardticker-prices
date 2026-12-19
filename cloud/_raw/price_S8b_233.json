@@ -1,0 +1,162 @@
+{
+  "query": "126327",
+  "fetchedAt": "2026-12-19T20:32:52+09:00",
+  "card": {
+    "id": 126327,
+    "productCatalogId": 202487,
+    "productNumber": "pkmn-tcg-s8b-233",
+    "name": "Mimikyu V (Acerola) CSR[s8b 233/184](Enhanced Expansion\"VMAX Climax\")",
+    "localizedName": "ミミッキュV (アセロラ) CSR[s8b 233/184](ハイクラスパック「VMAXクライマックス」)",
+    "url": "https://snkrdunk.com/apparels/126327",
+    "image": "https://cdn.snkrdunk.com/upload_bg_removed/76e5ce5e-3ce1-480e-b2d8-546268e6f4d5.webp",
+    "usedListingCount": 37,
+    "listingCount": 0,
+    "minPrice": 0,
+    "isTradingCard": true
+  },
+  "prices": {
+    "a": {
+      "price": 10700,
+      "listed": true
+    },
+    "psa10": {
+      "price": 29800,
+      "listed": true
+    },
+    "premium": 178.5,
+    "gradeYield": 172.1,
+    "gradeCost": 250,
+    "chips": [
+      {
+        "text": "A",
+        "price": 10700,
+        "code": "trading_card_single_nearly_unused",
+        "hasListing": true
+      },
+      {
+        "text": "B",
+        "price": 5980,
+        "code": "trading_card_single_little_scratches",
+        "hasListing": true
+      },
+      {
+        "text": "D",
+        "price": 5555,
+        "code": "trading_card_single_large_damages",
+        "hasListing": true
+      },
+      {
+        "text": "PSA10",
+        "price": 29800,
+        "code": "trading_card_single_psa10",
+        "hasListing": true
+      },
+      {
+        "text": "PSA9",
+        "price": 10799,
+        "code": "trading_card_single_psa9",
+        "hasListing": true
+      },
+      {
+        "text": "PSA8以下",
+        "price": 8000,
+        "code": "trading_card_single_psa8_under",
+        "hasListing": true
+      }
+    ]
+  },
+  "curve": {
+    "scope": "psa10",
+    "range": "oneWeek",
+    "label": "近一周",
+    "points": [
+      {
+        "t": 1797087600000,
+        "price": 24500
+      },
+      {
+        "t": 1797174000000,
+        "price": 27832
+      },
+      {
+        "t": 1797260400000,
+        "price": 27125
+      },
+      {
+        "t": 1797346800000,
+        "price": 29495
+      },
+      {
+        "t": 1797433200000,
+        "price": 29690
+      },
+      {
+        "t": 1797606000000,
+        "price": 29300
+      }
+    ],
+    "stats": {
+      "count": 6,
+      "first": 24500,
+      "last": 29300,
+      "high": 29690,
+      "low": 24500,
+      "delta": 4800,
+      "pct": 19.591836734693878
+    }
+  },
+  "trades": {
+    "scope": "psa10",
+    "items": [
+      {
+        "price": 29500,
+        "soldAt": "2026-12-19T07:13:49Z",
+        "title": "PSA10",
+        "label": "1枚",
+        "ts": 1797664429.0
+      },
+      {
+        "price": 29400,
+        "soldAt": "2026-12-18T23:33:35Z",
+        "title": "PSA10",
+        "label": "1枚",
+        "ts": 1797636815.0
+      },
+      {
+        "price": 29000,
+        "soldAt": "2026-12-18T23:32:01Z",
+        "title": "PSA10",
+        "label": "1枚",
+        "ts": 1797636721.0
+      },
+      {
+        "price": 29580,
+        "soldAt": "2026-12-17T08:54:47Z",
+        "title": "PSA10",
+        "label": "1枚",
+        "ts": 1797497687.0
+      },
+      {
+        "price": 29800,
+        "soldAt": "2026-12-16T19:22:37Z",
+        "title": "PSA10",
+        "label": "1枚",
+        "ts": 1797448957.0
+      }
+    ]
+  },
+  "cny": {
+    "rate": 0.041509,
+    "source": "api.frankfurter.app@2026-12-18",
+    "a": 444.1,
+    "psa10": 1237.0,
+    "last": 1216.2,
+    "trades": [
+      1224.5,
+      1220.4,
+      1203.8,
+      1227.8,
+      1237.0
+    ]
+  }
+}

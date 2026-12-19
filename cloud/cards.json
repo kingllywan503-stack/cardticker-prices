@@ -1,0 +1,8 @@
+{
+  "_comment": "云端抓价卡列表。code=屏上卡号, id=SNKRDUNK商品ID, name=英文短名(GFX字体无中文)。想加/换卡改这里即可。",
+  "cards": [
+    {"code": "P-161",   "id": 936594, "name": "LUFFY"},
+    {"code": "MC-764",  "id": 737036, "name": "PIKACHU EX"},
+    {"code": "S8b-233", "id": 126327, "name": "MIMIKYU V"}
+  ]
+}

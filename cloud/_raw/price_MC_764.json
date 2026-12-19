@@ -1,0 +1,194 @@
+{
+  "query": "737036",
+  "fetchedAt": "2026-12-19T20:32:42+09:00",
+  "card": {
+    "id": 737036,
+    "productCatalogId": 851158,
+    "productNumber": "pkmn-tcg-MC-764",
+    "name": "Pikachu ex SAR Style [MC 764/742](Start Deck 100 \"Battle Collection\")",
+    "localizedName": "ピカチュウex SAR仕様 [MC 764/742](スタートデッキ100「バトルコレクション」)",
+    "url": "https://snkrdunk.com/apparels/737036",
+    "image": "https://cdn.snkrdunk.com/upload_bg_removed/34801fd9-41b6-4487-b456-792b1e0da6f8.webp",
+    "usedListingCount": 305,
+    "listingCount": 0,
+    "minPrice": 0,
+    "isTradingCard": true
+  },
+  "prices": {
+    "a": {
+      "price": 84000,
+      "listed": true
+    },
+    "psa10": {
+      "price": 164000,
+      "listed": true
+    },
+    "premium": 95.2,
+    "gradeYield": 94.7,
+    "gradeCost": 250,
+    "chips": [
+      {
+        "text": "A",
+        "price": 84000,
+        "code": "trading_card_single_nearly_unused",
+        "hasListing": true
+      },
+      {
+        "text": "B",
+        "price": 69800,
+        "code": "trading_card_single_little_scratches",
+        "hasListing": true
+      },
+      {
+        "text": "C",
+        "price": 88888,
+        "code": "trading_card_single_medium_scratches",
+        "hasListing": true
+      },
+      {
+        "text": "D",
+        "price": 65000,
+        "code": "trading_card_single_large_damages",
+        "hasListing": true
+      },
+      {
+        "text": "PSA10",
+        "price": 164000,
+        "code": "trading_card_single_psa10",
+        "hasListing": true
+      },
+      {
+        "text": "PSA9",
+        "price": 72499,
+        "code": "trading_card_single_psa9",
+        "hasListing": true
+      },
+      {
+        "text": "PSA8以下",
+        "price": 160000,
+        "code": "trading_card_single_psa8_under",
+        "hasListing": true
+      },
+      {
+        "text": "BGS9.5",
+        "price": 300000,
+        "code": "trading_card_single_bgs95",
+        "hasListing": true
+      },
+      {
+        "text": "ARS10",
+        "price": 248000,
+        "code": "trading_card_single_ars10",
+        "hasListing": true
+      },
+      {
+        "text": "他鑑定品",
+        "price": 89000,
+        "code": "trading_card_single_other_grading_company",
+        "hasListing": true
+      }
+    ]
+  },
+  "curve": {
+    "scope": "psa10",
+    "range": "oneWeek",
+    "label": "近一周",
+    "points": [
+      {
+        "t": 1797001200000,
+        "price": 156000
+      },
+      {
+        "t": 1797087600000,
+        "price": 154857
+      },
+      {
+        "t": 1797174000000,
+        "price": 154760
+      },
+      {
+        "t": 1797260400000,
+        "price": 157537
+      },
+      {
+        "t": 1797346800000,
+        "price": 161000
+      },
+      {
+        "t": 1797433200000,
+        "price": 161592
+      },
+      {
+        "t": 1797519600000,
+        "price": 161389
+      },
+      {
+        "t": 1797606000000,
+        "price": 162169
+      }
+    ],
+    "stats": {
+      "count": 8,
+      "first": 156000,
+      "last": 162169,
+      "high": 162169,
+      "low": 154760,
+      "delta": 6169,
+      "pct": 3.9544871794871796
+    }
+  },
+  "trades": {
+    "scope": "psa10",
+    "items": [
+      {
+        "price": 162777,
+        "soldAt": "2026-12-19T10:59:44Z",
+        "title": "PSA10",
+        "label": "1枚",
+        "ts": 1797677984.0
+      },
+      {
+        "price": 162000,
+        "soldAt": "2026-12-19T10:53:24Z",
+        "title": "PSA10",
+        "label": "1枚",
+        "ts": 1797677604.0
+      },
+      {
+        "price": 161999,
+        "soldAt": "2026-12-19T02:40:46Z",
+        "title": "PSA10",
+        "label": "1枚",
+        "ts": 1797648046.0
+      },
+      {
+        "price": 161900,
+        "soldAt": "2026-12-19T00:02:30Z",
+        "title": "PSA10",
+        "label": "1枚",
+        "ts": 1797638550.0
+      },
+      {
+        "price": 161500,
+        "soldAt": "2026-12-18T14:50:05Z",
+        "title": "PSA10",
+        "label": "1枚",
+        "ts": 1797605405.0
+      }
+    ]
+  },
+  "cny": {
+    "rate": 0.041509,
+    "source": "api.frankfurter.app@2026-12-18",
+    "a": 3486.8,
+    "psa10": 6807.5,
+    "last": 6731.5,
+    "trades": [
+      6756.7,
+      6724.5,
+      6724.4,
+      6720.3,
+      6703.7
+    ]
+  }
+}

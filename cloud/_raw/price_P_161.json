@@ -1,0 +1,154 @@
+{
+  "query": "936594",
+  "fetchedAt": "2026-12-19T20:32:31+09:00",
+  "card": {
+    "id": 936594,
+    "productCatalogId": 1078340,
+    "productNumber": "P-161",
+    "name": "Monkey.D.Luffy [P-161](Premium Card Collection \"ONE PIECE DAY'26\")",
+    "localizedName": "モンキー・D・ルフィ [P-161](プレミアムカードコレクション「ワンピースデイ 26」)",
+    "url": "https://snkrdunk.com/apparels/936594",
+    "image": "https://cdn.snkrdunk.com/upload_bg_removed/1f6d52f2-b442-49e1-b78d-10d4ab96df3a.webp",
+    "usedListingCount": 76,
+    "listingCount": 0,
+    "minPrice": 0,
+    "isTradingCard": true
+  },
+  "prices": {
+    "a": {
+      "price": 5500,
+      "listed": true
+    },
+    "psa10": {
+      "price": 29400,
+      "listed": true
+    },
+    "premium": 434.5,
+    "gradeYield": 411.3,
+    "gradeCost": 250,
+    "chips": [
+      {
+        "text": "A",
+        "price": 5500,
+        "code": "trading_card_single_nearly_unused",
+        "hasListing": true
+      },
+      {
+        "text": "B",
+        "price": 4300,
+        "code": "trading_card_single_little_scratches",
+        "hasListing": true
+      },
+      {
+        "text": "C",
+        "price": 3000,
+        "code": "trading_card_single_medium_scratches",
+        "hasListing": true
+      },
+      {
+        "text": "PSA10",
+        "price": 29400,
+        "code": "trading_card_single_psa10",
+        "hasListing": true
+      },
+      {
+        "text": "PSA9",
+        "price": 15000,
+        "code": "trading_card_single_psa9",
+        "hasListing": true
+      },
+      {
+        "text": "他鑑定品",
+        "price": 12500,
+        "code": "trading_card_single_other_grading_company",
+        "hasListing": true
+      }
+    ]
+  },
+  "curve": {
+    "scope": "psa10",
+    "range": "oneWeek",
+    "label": "近一周",
+    "points": [
+      {
+        "t": 1797346800000,
+        "price": 34490
+      },
+      {
+        "t": 1797433200000,
+        "price": 35000
+      },
+      {
+        "t": 1797519600000,
+        "price": 34000
+      },
+      {
+        "t": 1797606000000,
+        "price": 30999
+      }
+    ],
+    "stats": {
+      "count": 4,
+      "first": 34490,
+      "last": 30999,
+      "high": 35000,
+      "low": 30999,
+      "delta": -3491,
+      "pct": -10.121774427370251
+    }
+  },
+  "trades": {
+    "scope": "psa10",
+    "items": [
+      {
+        "price": 30999,
+        "soldAt": "2026-12-19T08:27:32Z",
+        "title": "PSA10",
+        "label": "1枚",
+        "ts": 1797668852.0
+      },
+      {
+        "price": 30999,
+        "soldAt": "2026-12-19T00:45:35Z",
+        "title": "PSA10",
+        "label": "1枚",
+        "ts": 1797641135.0
+      },
+      {
+        "price": 34000,
+        "soldAt": "2026-12-18T03:49:06Z",
+        "title": "PSA10",
+        "label": "1枚",
+        "ts": 1797565746.0
+      },
+      {
+        "price": 33999,
+        "soldAt": "2026-12-18T03:32:16Z",
+        "title": "PSA10",
+        "label": "1枚",
+        "ts": 1797564736.0
+      },
+      {
+        "price": 34000,
+        "soldAt": "2026-12-17T12:16:10Z",
+        "title": "PSA10",
+        "label": "1枚",
+        "ts": 1797509770.0
+      }
+    ]
+  },
+  "cny": {
+    "rate": 0.041509,
+    "source": "api.frankfurter.app@2026-12-18",
+    "a": 228.3,
+    "psa10": 1220.4,
+    "last": 1286.7,
+    "trades": [
+      1286.7,
+      1286.7,
+      1411.3,
+      1411.3,
+      1411.3
+    ]
+  }
+}
