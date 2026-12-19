@@ -33,6 +33,7 @@ UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
 
 PSA10 = "trading_card_single_psa10"
 JST = _dt.timezone(_dt.timedelta(hours=9))
+UTC = _dt.timezone.utc
 GRADE_COST = 250  # 固定送评成本（JPY）—— 送评收益率公式用
 
 # ---------------------------------------------------------------- http layer
@@ -249,19 +250,25 @@ def yen(v):
     return "¥" + format(int(v), ",")
 
 
-def jst_date(ms):
-    return _dt.datetime.fromtimestamp(ms / 1000, JST).strftime("%Y-%m-%d")
+def utc_date(ms):
+    """曲线点日期（按 UTC）。
+
+    SNKRDUNK 日线点时间戳都是 UTC 15:00（= JST 次日 00:00），官网按 UTC 日期
+    标注（UTC 12-17 15:00 的点显示 12/17）。按 JST 转会全部晚 1 天。
+    """
+    return _dt.datetime.fromtimestamp(ms / 1000, UTC).strftime("%Y-%m-%d")
 
 
 def jst_stamp(epoch):
+    """成交时间（真实时刻），仍按 JST 展示。"""
     if not epoch:
         return "—"
     return _dt.datetime.fromtimestamp(epoch, JST).strftime("%Y-%m-%d %H:%M")
 
 
-def jst_md(ms):
-    """Month/Day in JST, e.g. 12/4 — used for chart x-axis labels."""
-    d = _dt.datetime.fromtimestamp(ms / 1000, JST)
+def utc_md(ms):
+    """Month/Day in UTC (matches SNKRDUNK official chart labels), e.g. 12/4."""
+    d = _dt.datetime.fromtimestamp(ms / 1000, UTC)
     return f"{d.month}/{d.day}"
 
 
@@ -412,13 +419,13 @@ def render_markdown(p):
     else:
         L.append(f"```\n{sparkline(pts)}\n```")
         L.append("")
-        L.append("| 日期 (JST) | 价格 |")
+        L.append("| 日期 (UTC，与官网一致) | 价格 |")
         L.append("| --- | --- |")
         for pt in pts:
-            L.append(f"| {jst_date(pt['t'])} | {yen(pt['price'])} |")
+            L.append(f"| {utc_date(pt['t'])} | {yen(pt['price'])} |")
         L.append("")
         arrow = "▲" if st["delta"] > 0 else ("▼" if st["delta"] < 0 else "—")
-        L.append(f"- 区间：{jst_date(pts[0]['t'])} → {jst_date(pts[-1]['t'])}（{st['count']} 个数据点）")
+        L.append(f"- 区间：{utc_date(pts[0]['t'])} → {utc_date(pts[-1]['t'])}（{st['count']} 个数据点）")
         L.append(f"- 起 {yen(st['first'])} / 高 {yen(st['high'])} / 低 {yen(st['low'])} / 现 {yen(st['last'])}")
         L.append(f"- 区间变动：{arrow} {yen(abs(st['delta']))}（{st['pct']:+.2f}%）")
     L.append("")
@@ -496,7 +503,7 @@ def _svg_chart(points, width=760, height=300):
         x = X(points[i]["t"])
         anchor = "start" if i == 0 else ("end" if i == n - 1 else "middle")
         xlabels += (f'<text x="{x:.1f}" y="{base + 22}" text-anchor="{anchor}" '
-                    f'font-size="12" fill="#9aa0a6">{jst_md(points[i]["t"])}</text>')
+                    f'font-size="12" fill="#9aa0a6">{utc_md(points[i]["t"])}</text>')
     lx, ly = coords[-1]
     return f'''<svg viewBox="0 0 {width} {height}" width="100%" style="max-width:{width}px;display:block">
   <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">
