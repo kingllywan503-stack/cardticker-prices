@@ -1,8 +1,15 @@
 name: Update CardTicker Prices
+
+# 定时抓最新卡价，生成 cloud/cards.txt 提交到本仓库。
+# ESP32 开机/定时从 jsDelivr 拉 cloud/cards.txt。
+#
+# 2026-12-20 界王：原每天 2 次（JST 8:00/20:00）→ 先改每 6 小时 → 定稿 **每 2 小时**。
+#   原因：数据按 UTC 日期归属（官网口径），JST 8:00 跑时 UTC 还是前一天 23 点，
+#   拿不到「今天」的数据点；UTC 跨天 = JST 9:00，所以要在 UTC 偶数整点跑。
 on:
   schedule:
-    - cron: '0 23 * * *'
-    - cron: '0 11 * * *'
+    # UTC 时间，每 2 小时一次 = JST 1:00 / 3:00 / 5:00 … 23:00（奇数点）
+    - cron: '0 */2 * * *'
   workflow_dispatch:
 permissions:
   contents: write
