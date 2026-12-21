@@ -2,6 +2,10 @@
   "cards": [
     { "code": "P-161",   "id": 936594, "name": "LUFFY" },
     { "code": "MC-764",  "id": 737036, "name": "PIKACHU EX" },
-    { "code": "S8b-233", "id": 126327, "name": "MIMIKYU V" }
+    { "code": "S8b-233", "id": 126327, "name": "MIMIKYU V" },
+    { "code": "M2A-234", "id": 730956, "name": "PIKACHU EX SAR" },
+    { "code": "SV-P-098","id": 135232, "name": "DETECTIVE PIKACHU" },
+    { "code": "P-159",   "id": 854923, "name": "LUFFY P" },
+    { "code": "OP13-040","id": 819292, "name": "OP13-040" }
   ]
 }
