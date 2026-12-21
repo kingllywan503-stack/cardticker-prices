@@ -68,7 +68,7 @@ def purge_rel(rel):
 
 def purge_all():
     pending = list(RELS)
-    for rnd in range(6):
+    for rnd in range(3):
         wait = 0
         for rel in list(pending):
             res = purge_rel(rel)
@@ -83,7 +83,11 @@ def purge_all():
             time.sleep(1)
         if not pending:
             return True
-        time.sleep(min(75, max(8, wait + 2)))
+        if wait > 120:
+            # 限流重置太久就不等了：板子会按「更新:」时间戳自动挑到新节点
+            print(f"  throttling reset {wait}s too long, skip; board falls back to timestamp selection")
+            return False
+        time.sleep(min(50, max(8, wait + 2)))
     return False
 
 
