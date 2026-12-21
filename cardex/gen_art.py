@@ -2,9 +2,12 @@
 """gen_art.py —— 把 art_src/<code>.png 预渲染成固件可直接 blit 的 RGB565 二进制。
 
 输出 art/<code>.bin（小端 uint16，先大卡后缩略图）：
-  125*175 = 21875 px  首页大卡（object-fit:cover + 圆角8，合成 #FFF398）
+  138*192 = 26496 px  首页大卡（object-fit:cover + 圆角8，合成 #FFF398）
   40*54   = 2160  px  价格页缩略图（圆角3，合成 #121514）
-  合计 (21875+2160)*2 = 48070 字节
+  合计 (26496+2160)*2 = 57312 字节
+
+渲染前会先裁掉源图四周近黑边（SNKRDUNK 自动抓取的主图常是 1000x1000 黑底图），
+避免缩略图/大卡四周出现黑框。
 
 新增卡牌：把 PNG 放进 art_src/（文件名 = cards.json 里的 code），跑一次本脚本即可，
 不需要重新编译固件（板子会从云端下载这个 bin）。
@@ -20,7 +23,7 @@ OUT = HERE / "art"
 
 HOME_BG = (255, 243, 152)    # #FFF398
 PRICE_BG = (18, 21, 20)      # #121514
-ART_W, ART_H, ART_R = 125, 175, 8
+ART_W, ART_H, ART_R = 138, 192, 8
 THUMB_W, THUMB_H, THUMB_R = 40, 54, 3
 SS = 4
 BLOB_BYTES = (ART_W * ART_H + THUMB_W * THUMB_H) * 2
@@ -35,6 +38,27 @@ def rounded_mask(w, h, radius):
     d = ImageDraw.Draw(big)
     d.rounded_rectangle((0, 0, w * SS - 1, h * SS - 1), radius=radius * SS, fill=255)
     return big.resize((w, h), Image.Resampling.LANCZOS)
+
+
+def trim_black_border(im, thresh=16):
+    """裁掉四周近黑边（保留 card 本体）。没有明显黑边时原样返回 RGB 图。"""
+    rgb = im.convert("RGB")
+    w, h = rgb.size
+    gray = rgb.convert("L").point(lambda p: 255 if p > thresh else 0)
+    bbox = gray.getbbox()
+    if not bbox:
+        return rgb
+    l, t, r, b = bbox
+    if (r - l) < w * 0.35 or (b - t) < h * 0.35:
+        return rgb
+    if l == 0 and t == 0 and r == w and b == h:
+        return rgb
+    pad = 2
+    l = max(0, l - pad)
+    t = max(0, t - pad)
+    r = min(w, r + pad)
+    b = min(h, b + pad)
+    return rgb.crop((l, t, r, b))
 
 
 def cover_fit(im, w, h):
@@ -56,7 +80,7 @@ def card_to_u16(img, w, h, radius, bg):
 
 
 def build_blob(png_path):
-    src = Image.open(png_path)
+    src = trim_black_border(Image.open(png_path))
     art = card_to_u16(src, ART_W, ART_H, ART_R, HOME_BG)
     thumb = card_to_u16(src, THUMB_W, THUMB_H, THUMB_R, PRICE_BG)
     return struct.pack("<%dH" % (len(art) + len(thumb)), *(art + thumb))
