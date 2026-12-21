@@ -1,0 +1,30 @@
+name: Update Cardex Prices
+
+# 每 2 小时抓 SNKRDUNK 最新卡价，生成 cardex/cardex.txt 提交到本仓库。
+# Cardex 固件（ESP32-C5）开机 + 每 30 分钟从 jsDelivr 拉 cardex/cardex.txt，
+# 新卡还会下载 cardex/art/<code>.bin（RGB565 卡图，免烧录加卡）。
+on:
+  schedule:
+    # UTC 每 2 小时 = JST 1:00 / 3:00 … 23:00（与 CardTicker 同步）
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Pillow (card art pre-render)
+        run: python -m pip install --quiet pillow
+      - name: Fetch prices + render art
+        run: cd cardex && python cloud_fetch.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cardex/cardex.txt cardex/art
+          if git diff --cached --quiet; then echo "No changes"; else git commit -m "chore: update cardex prices"; git push; fi
