@@ -8,7 +8,9 @@
 
 cardex.txt 每行格式（与 CardTicker 一致，固件同一套解析）：
   code|name|ask|date,cny,trend;date,cny,trend;date,cny,trend;date,cny,trend
-  行内日期为 UTC 的 MM-DD，trend: u涨 d跌 f平；# 开头为注释。
+  行内日期为北京时间(CST/UTC+8)的 MM-DD，trend: u涨 d跌 f平；# 开头为注释。
+  切天按北京时间 00:00：曲线点（SNKRDUNK 以 JST 00:00 打点 = CST 前一日 23:00）
+  的标签即"该日收盘"，当天那一列用当日最新成交/当前 PSA10 价补齐。
 
 依赖：Python 标准库 + 同目录 snkrdunk_card.py；仅卡图生成需要 Pillow。
 """
@@ -20,19 +22,23 @@ from datetime import datetime, timezone, timedelta
 
 HERE = Path(__file__).resolve().parent
 JST = timezone(timedelta(hours=9))
-UTC = timezone.utc
+CST = timezone(timedelta(hours=8))        # 数据切天基准：北京时间
 FETCHER = HERE / "snkrdunk_card.py"
 CARDS_CFG = HERE / "cards.json"
 OUT = HERE / "cardex.txt"
 RAW_DIR = HERE / "_raw"
 
 
-def _utc_day(ts_ms):
-    return datetime.fromtimestamp(ts_ms / 1000.0, UTC).strftime("%Y-%m-%d")
+def _now():
+    return datetime.now(CST)
 
 
-def _today_utc():
-    return datetime.now(UTC).strftime("%Y-%m-%d")
+def _day(ts_ms):
+    return datetime.fromtimestamp(ts_ms / 1000.0, CST).strftime("%Y-%m-%d")
+
+
+def _today():
+    return _now().strftime("%Y-%m-%d")
 
 
 def curve_days(d, rate):
@@ -40,19 +46,19 @@ def curve_days(d, rate):
     by_day = {}
     for p in sorted(pts, key=lambda x: x["t"]):
         tms = p["t"] if p["t"] > 1e12 else p["t"] * 1000
-        by_day[_utc_day(tms)] = (tms, p["price"])
+        by_day[_day(tms)] = (tms, p["price"])
     days = sorted(by_day.values(), key=lambda x: x[0])[-4:]
-    return [(_utc_day(tms), round(price * rate)) for tms, price in days]
+    return [(_day(tms), round(price * rate)) for tms, price in days]
 
 
 def today_point(d, rate):
-    today = _today_utc()
+    today = _today()
     best = None
     for t in (d.get("trades") or {}).get("items") or []:
         ts = t.get("ts") or 0
         if not ts or not t.get("price"):
             continue
-        if _utc_day(ts * 1000) == today and (best is None or ts > best[0]):
+        if _day(ts * 1000) == today and (best is None or ts > best[0]):
             best = (ts, t["price"])
     if best:
         return today, round(best[1] * rate)
@@ -67,7 +73,22 @@ def trade_days(d, rate):
     out = []
     for t in items:
         ts = t.get("ts") or 0
-        out.append((_utc_day(ts * 1000) if ts else "----", round((t.get("price") or 0) * rate)))
+        out.append((_day(ts * 1000) if ts else "----", round((t.get("price") or 0) * rate)))
+    return out
+
+
+def fill_gap(days, today):
+    """曲线还没出昨日收盘点时，用前值平填缺失日，避免日期列跳天（如 12-20 直接跳 12-22）。"""
+    if not days:
+        return days
+    out = list(days)
+    d = datetime.strptime(out[-1][0], "%Y-%m-%d").date()
+    end = datetime.strptime(today, "%Y-%m-%d").date()
+    step = timedelta(days=1)
+    d += step
+    while d < end:
+        out.append((d.strftime("%Y-%m-%d"), out[-1][1]))
+        d += step
     return out
 
 
@@ -95,10 +116,10 @@ def build_line(card):
         days = curve_days(d, rate)
         if len(days) < 4:
             days = trade_days(d, rate)
-        if not days or days[-1][0] != _today_utc():
+        if not days or days[-1][0] != _today():
             tp = today_point(d, rate)
             if tp:
-                days = days + [tp]
+                days = fill_gap(days, tp[0]) + [tp]
         rows = []
         prev = None
         for day, cny in days:
