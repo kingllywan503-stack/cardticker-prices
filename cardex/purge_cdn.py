@@ -1,14 +1,17 @@
 # -*- coding: utf-8 -*-
 """purge_cdn.py —— 云端数据发布后刷新 jsDelivr @main 缓存（带限流重试 + 校验）。
 
-背景：purge.jsdelivr.net 只覆盖 CF/FY 节点（cdn.jsdelivr.net 等），且频繁调用会
+背景：purge.jsdelivr.net 只覆盖 CF/FY 节点（cdn.jsdelivr.net 等），频繁调用会
 返回 throttled:true；quantil.jsdelivr.net 是独立缓存，purge 不到，板子靠
 cardex.txt 头部的「更新:」时间戳挑最新节点，所以只要 cdn 节点及时刷新即可。
 
+只清洗两个板子会频繁拉取的索引文件：cardex.txt / cards.json。
+art/<code>.bin 是新增的不可变文件，不存在旧缓存命中问题，无需清洗。
+
 流程：
-  1) 等 cdn 节点源拿到新 commit（push 后上游有延迟，避免 purge 到旧提交）
-  2) 依次 purge cardex.txt / cards.json / art/*.bin，throttled 时按提示等待重试
-  3) 校验 cdn 时间戳，仍旧则再 purge（最多 3 轮）
+  1) 等 cdn 节点源拿到新 commit（push 后上游有延迟，避免洗到旧提交）
+  2) 统一 purge 索引文件，throttled 时按提示等待重试（全局等待，不逐文件串行）
+  3) 校验 cdn 时间戳，仍旧则再洗（最多 3 轮）
   4) 打印 quantil 状态（仅供参考，不影响结果）
 
 用法：python cardex/purge_cdn.py    （在仓库根目录执行，或任意目录均可）
@@ -24,9 +27,10 @@ BRANCH = "main"
 BASE = f"https://cdn.jsdelivr.net/gh/{REPO}@{BRANCH}/cardex/"
 PURGE = f"https://purge.jsdelivr.net/gh/{REPO}@{BRANCH}/cardex/"
 PURGE_KEY = f"/gh/{REPO}@{BRANCH}/cardex/"
+RELS = ("cardex.txt", "cards.json")
 
 
-def fetch(url, timeout=20):
+def fetch(url, timeout=25):
     req = urllib.request.Request(url, headers={
         "Cache-Control": "no-cache",
         "User-Agent": "cardex-purge/1.0",
@@ -50,18 +54,36 @@ def cdn_stamp():
 
 
 def purge_rel(rel):
-    for attempt in range(5):
-        try:
-            body = json.loads(fetch(PURGE + rel, timeout=25).decode("utf-8", "replace"))
-            node = body.get("paths", {}).get(PURGE_KEY + rel, {})
-            if not node.get("throttled"):
-                return True
-            wait = int(node.get("throttlingReset") or 45)
-            print(f"  throttled, wait {wait}s ({attempt + 1}/5)")
-            time.sleep(min(75, max(5, wait + 2)))
-        except Exception as e:
-            print(f"  [warn] purge attempt {attempt + 1}: {e}")
-            time.sleep(8)
+    """返回 None=成功 / 0=网络失败 / >0=限流等待秒数。"""
+    try:
+        body = json.loads(fetch(PURGE + rel, timeout=25).decode("utf-8", "replace"))
+        node = body.get("paths", {}).get(PURGE_KEY + rel, {})
+        if node.get("throttled"):
+            return int(node.get("throttlingReset") or 45)
+        return None
+    except Exception as e:
+        print(f"  [warn] purge {rel}: {e}")
+        return 0
+
+
+def purge_all():
+    pending = list(RELS)
+    for rnd in range(6):
+        wait = 0
+        for rel in list(pending):
+            res = purge_rel(rel)
+            if res is None:
+                print("purge", rel, "OK")
+                pending.remove(rel)
+            elif res > 0:
+                wait = max(wait, res)
+                print("purge", rel, "throttled, wait", res)
+            else:
+                print("purge", rel, "network error, retry")
+            time.sleep(1)
+        if not pending:
+            return True
+        time.sleep(min(75, max(8, wait + 2)))
     return False
 
 
@@ -81,28 +103,20 @@ def main():
     else:
         print("cdn source not ready after 120s, purge anyway")
 
-    # 2) purge 所有板子会拉的文件
-    rels = ["cardex.txt", "cards.json"]
-    rels += ["art/" + p.name for p in sorted((here / "art").glob("*.bin"))]
-    for rel in rels:
-        print("purge", rel, "OK" if purge_rel(rel) else "FAILED")
-        time.sleep(1)
-
-    # 3) 校验并按需重洗
+    # 2) purge + 校验（必要时重洗）
     for rnd in range(3):
+        purge_all()
         cur = cdn_stamp()
         if cur and cur >= want:
             print("verified cdn stamp:", cur)
             break
         print(f"  stale cdn ({cur or '-'}), re-purge round {rnd + 1}")
-        for rel in ("cardex.txt", "cards.json"):
-            purge_rel(rel)
         time.sleep(8)
     else:
         print("ERROR: cdn still stale after 3 rounds")
         return 1
 
-    # 4) quantil 独立缓存仅记录
+    # 3) quantil 独立缓存仅记录
     try:
         q = fetch("https://quantil.jsdelivr.net/gh/" + REPO + "@" + BRANCH +
                   "/cardex/cardex.txt?v=" + str(int(time.time() * 1000))).decode("utf-8", "replace")
