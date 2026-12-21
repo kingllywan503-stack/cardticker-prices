@@ -118,6 +118,41 @@ def build_line(card):
         return None
 
 
+def ensure_art_src(cards):
+    """art_src/<code>.png 缺失时，自动用 SNKRDUNK 商品主图补齐（后台加卡不用再手传 PNG）。
+    主图 URL 来自 build_line() 写出的 _raw/price_<code>.json 的 card.image（cdn.snkrdunk.com webp）。"""
+    import urllib.request
+    from io import BytesIO
+    src_dir = HERE / "art_src"
+    src_dir.mkdir(exist_ok=True)
+    for c in cards:
+        code = c["code"]
+        png = src_dir / (code + ".png")
+        if png.exists() and png.stat().st_size > 0:
+            continue
+        j = RAW_DIR / ("price_%s.json" % code.replace("-", "_"))
+        if not j.exists():
+            print("  %-9s [无卡图] 缺少 %s，无法自动抓图" % (code, j.name), file=sys.stderr)
+            continue
+        try:
+            d = json.loads(j.read_text(encoding="utf-8"))
+            url = ((d.get("card") or {}).get("image") or "").strip()
+            if not url:
+                print("  %-9s [无卡图] price json 里没有 image" % code, file=sys.stderr)
+                continue
+            req = urllib.request.Request(url, headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) CardexBot/1.0",
+                "Referer": "https://snkrdunk.com/",
+            })
+            data = urllib.request.urlopen(req, timeout=30).read()
+            from PIL import Image
+            im = Image.open(BytesIO(data)).convert("RGB")
+            im.save(png)
+            print("  %-9s [自动卡图] %s (%dx%d, %d B)" % (code, png.name, im.width, im.height, png.stat().st_size))
+        except Exception as e:
+            print("  %-9s [自动卡图失败] %s" % (code, e), file=sys.stderr)
+
+
 def main():
     RAW_DIR.mkdir(exist_ok=True)
     cfg = json.loads(CARDS_CFG.read_text(encoding="utf-8"))
@@ -148,6 +183,8 @@ def main():
     # 卡图（有 Pillow 才生成；Actions 里会 pip install pillow）
     try:
         import gen_art
+        print("\n自动补齐缺失卡图（SNKRDUNK 商品主图）：")
+        ensure_art_src(cards)
         print("\n生成卡图 RGB565 bin：")
         gen_art.main()
     except ImportError:
