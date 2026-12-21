@@ -23,18 +23,20 @@ jobs:
       - name: Fetch prices + render art
         run: cd cardex && python cloud_fetch.py
       - name: Commit
+        id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add cardex/cardex.txt cardex/art cardex/art_src
-          if git diff --cached --quiet; then echo "No changes"; else git commit -m "chore: update cardex prices"; git push; fi
-
+          if git diff --cached --quiet; then
+            echo "No changes"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "chore: update cardex prices"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      # 只在真正有新数据时洗缓存，且带限流重试 + 时间戳校验（quantil 节点洗不到，板子按时间戳挑新节点）
       - name: Purge jsDelivr cache
-        run: |
-          for f in cardex.txt cards.json; do
-            curl -s "https://purge.jsdelivr.net/gh/kingllywan503-stack/cardticker-prices@main/cardex/$f" > /dev/null || true
-          done
-          for c in $(grep -v '^#' cardex/cardex.txt | cut -d'|' -f1); do
-            curl -s "https://purge.jsdelivr.net/gh/kingllywan503-stack/cardticker-prices@main/cardex/art/$c.bin" > /dev/null || true
-          done
-          echo "jsDelivr purge requested"
+        if: steps.commit.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        run: python cardex/purge_cdn.py
