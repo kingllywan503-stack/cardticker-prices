@@ -5,8 +5,8 @@ name: Update Cardex Prices
 # 新卡还会下载 cardex/art/<code>.bin（RGB565 卡图，免烧录加卡）。
 on:
   schedule:
-    # UTC 每 2 小时 = JST 1:00 / 3:00 … 23:00（与 CardTicker 同步）
-    - cron: '17 */2 * * *'
+    # UTC 每 2 小时在 :05 跑 = 北京 00:05 / 02:05 … 22:05（数据按北京时间 00:00 切天，零点后第一次就出新的一天）
+    - cron: '5 */2 * * *'
   workflow_dispatch:
 permissions:
   contents: write
