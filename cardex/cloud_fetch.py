@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""cloud_fetch.py —— Cardex 云端抓价（GitHub Actions 每 2 小时运行，也可本地手动跑）
+
+读 cards.json -> 调 snkrdunk_card.py 抓 PSA10 行情(含 7 天曲线)
+-> 最近三个自然日每日价(人民币/涨跌) -> cardex.txt（固件直接解析）
+-> 调 gen_art.py 把 art_src/*.png 预渲染成 art/*.bin（板子免烧录下载卡图）
+
+cardex.txt 每行格式（与 CardTicker 一致，固件同一套解析）：
+  code|name|ask|date,cny,trend;date,cny,trend;date,cny,trend
+  行内日期为 UTC 的 MM-DD，trend: u涨 d跌 f平；# 开头为注释。
+
+依赖：Python 标准库 + 同目录 snkrdunk_card.py；仅卡图生成需要 Pillow。
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+from datetime import datetime, timezone, timedelta
+
+HERE = Path(__file__).resolve().parent
+JST = timezone(timedelta(hours=9))
+UTC = timezone.utc
+FETCHER = HERE / "snkrdunk_card.py"
+CARDS_CFG = HERE / "cards.json"
+OUT = HERE / "cardex.txt"
+RAW_DIR = HERE / "_raw"
+
+
+def _utc_day(ts_ms):
+    return datetime.fromtimestamp(ts_ms / 1000.0, UTC).strftime("%Y-%m-%d")
+
+
+def _today_utc():
+    return datetime.now(UTC).strftime("%Y-%m-%d")
+
+
+def curve_days(d, rate):
+    pts = (d.get("curve") or {}).get("points") or []
+    by_day = {}
+    for p in sorted(pts, key=lambda x: x["t"]):
+        tms = p["t"] if p["t"] > 1e12 else p["t"] * 1000
+        by_day[_utc_day(tms)] = (tms, p["price"])
+    days = sorted(by_day.values(), key=lambda x: x[0])[-4:]
+    return [(_utc_day(tms), round(price * rate)) for tms, price in days]
+
+
+def today_point(d, rate):
+    today = _today_utc()
+    best = None
+    for t in (d.get("trades") or {}).get("items") or []:
+        ts = t.get("ts") or 0
+        if not ts or not t.get("price"):
+            continue
+        if _utc_day(ts * 1000) == today and (best is None or ts > best[0]):
+            best = (ts, t["price"])
+    if best:
+        return today, round(best[1] * rate)
+    psa = (d.get("prices") or {}).get("psa10") or {}
+    if psa.get("price"):
+        return today, round(psa["price"] * rate)
+    return None
+
+
+def trade_days(d, rate):
+    items = sorted((d.get("trades") or {}).get("items") or [], key=lambda x: x.get("ts") or 0)[-3:]
+    out = []
+    for t in items:
+        ts = t.get("ts") or 0
+        out.append((_utc_day(ts * 1000) if ts else "----", round((t.get("price") or 0) * rate)))
+    return out
+
+
+def build_line(card):
+    code, sid, name = card["code"], int(card["id"]), card.get("name") or card["code"]
+    out_json = RAW_DIR / ("price_%s.json" % code.replace("-", "_"))
+    cmd = [sys.executable, str(FETCHER), str(sid), "--json", str(out_json),
+           "--cny", "auto", "--range", "oneWeek"]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=120)
+    except Exception as e:
+        print("  %-9s [异常] %s" % (code, e), file=sys.stderr)
+        return None
+    if not out_json.exists():
+        tail = ((r.stderr or "") + (r.stdout or ""))[-200:]
+        print("  %-9s [抓取失败] %s" % (code, tail), file=sys.stderr)
+        return None
+
+    try:
+        d = json.loads(out_json.read_text(encoding="utf-8"))
+        rate = d["cny"]["rate"]
+        psa = (d.get("prices") or {}).get("psa10") or {}
+        ask = round((psa.get("price") or 0) * rate)
+        days = curve_days(d, rate)
+        if len(days) < 3:
+            days = trade_days(d, rate)
+        if not days or days[-1][0] != _today_utc():
+            tp = today_point(d, rate)
+            if tp:
+                days = days + [tp]
+        rows = []
+        prev = None
+        for day, cny in days:
+            trend = "f"
+            if prev is not None:
+                trend = "u" if cny > prev else ("d" if cny < prev else "f")
+            rows.append((day[5:] if len(day) == 10 else day, cny, trend))
+            prev = cny
+        while len(rows) < 3 and rows:
+            rows.insert(0, (rows[0][0], rows[0][1], "f"))
+        rows = rows[-3:]
+        trs = ";".join("%s,%d,%c" % (dt, cny, tr) for dt, cny, tr in rows)
+        print("  %-9s 挂单¥%-6d 成交 %s" % (code, ask, trs))
+        return "%s|%s|%d|%s" % (code, name, ask, trs)
+    except Exception as e:
+        print("  %-9s [解析失败] %s" % (code, e), file=sys.stderr)
+        return None
+
+
+def main():
+    RAW_DIR.mkdir(exist_ok=True)
+    cfg = json.loads(CARDS_CFG.read_text(encoding="utf-8"))
+    cards = cfg["cards"]
+    print("Cardex 云端抓价：%d 张卡 —— %s\n" % (len(cards), ", ".join(c["code"] for c in cards)))
+
+    old_lines = {}
+    if OUT.exists():
+        for ln in OUT.read_text(encoding="utf-8").splitlines():
+            if ln and not ln.startswith("#") and "|" in ln:
+                old_lines[ln.split("|")[0]] = ln.strip()
+
+    new_lines = []
+    for c in cards:
+        line = build_line(c)
+        if line is None:
+            line = old_lines.get(c["code"])
+            if line:
+                print("  %-9s [沿用缓存]" % c["code"])
+        if line:
+            new_lines.append(line)
+
+    stamp = datetime.now(JST).strftime("%Y-%m-%d %H:%M JST")
+    header = "# Cardex 卡价数据 | 更新: %s | 数据源: SNKRDUNK PSA10 近三日" % stamp
+    OUT.write_text(header + "\n" + "\n".join(new_lines) + "\n", encoding="utf-8")
+    print("\n已写入 cardex.txt（%d 张卡）  %s" % (len(new_lines), stamp))
+
+    # 卡图（有 Pillow 才生成；Actions 里会 pip install pillow）
+    try:
+        import gen_art
+        print("\n生成卡图 RGB565 bin：")
+        gen_art.main()
+    except ImportError:
+        print("[跳过] 未安装 Pillow，卡图 bin 未更新（pip install pillow 后可生成）")
+
+
+if __name__ == "__main__":
+    main()
