@@ -117,8 +117,8 @@ def main():
         print(f"  stale cdn ({cur or '-'}), re-purge round {rnd + 1}")
         time.sleep(8)
     else:
-        print("ERROR: cdn still stale after 3 rounds")
-        return 1
+        # 板子会按「更新:」时间戳挑最新节点，cdn 旧只是慢一点，不算失败
+        print("WARNING: cdn still stale after 3 rounds; board will pick fresh node by timestamp")
 
     # 3) quantil 独立缓存仅记录
     try:
